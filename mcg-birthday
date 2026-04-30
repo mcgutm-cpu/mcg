@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MCG 生日惊喜！</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            overflow: hidden; /* 防止游戏过程中出现滚动条 */
+            touch-action: manipulation; /* 优化手机端点击响应 */
+        }
+
+        .title-font {
+            font-family: 'Ma Shan Zheng', cursive;
+        }
+
+        /* 礼物盒基础动画：平滑移动 */
+        #giftBox {
+            /* 重点：加入 transition 让位移时平滑滑动，而不是瞬间闪现 */
+            transition: top 0.8s ease-in-out, left 0.8s ease-in-out, transform 0.3s;
+        }
+
+        /* 被点中时的缩小动画反馈 */
+        .box-hit {
+            transform: scale(0.8) !important;
+        }
+
+        /* 卡片浮现动画 */
+        @keyframes popUp {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .card-pop {
+            animation: popUp 0.8s ease-out forwards;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen relative">
+
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- 阶段一：小游戏 & 疯狂跑动的礼物盒 -->
+    <div id="gameStage" class="absolute inset-0 z-10 transition-opacity duration-500">
+        
+        <div class="text-center mt-12 pointer-events-none px-4 relative z-20">
+            <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-2 tracking-wider drop-shadow-md">
+                <span id="greetingNameFront">MCG 家人</span>，<br class="md:hidden">生日快乐！
+            </h2>
+            <p id="gameInstruction" class="text-red-500 font-bold bg-white/80 backdrop-blur-sm px-4 py-2 rounded-full inline-block mt-2 shadow-sm transition-all duration-300 border border-red-100">
+                🎮 挑战：抓住这只疯狂的礼物盒！(0/3)
+            </p>
+        </div>
+
+        <!-- 礼物盒 (绝对定位，准备全屏乱跑) -->
+        <div id="giftBox" class="bg-red-500 rounded-2xl p-6 md:p-8 shadow-2xl absolute cursor-pointer select-none" 
+             style="top: 50%; left: 50%; transform: translate(-50%, -50%);"
+             onclick="handleGiftClick(event)">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 md:h-24 md:w-24 text-white pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+            </svg>
+            
+            <div id="clickBadge" class="absolute -top-3 -right-3 bg-yellow-400 text-yellow-900 text-xs font-bold px-3 py-1 rounded-full animate-bounce pointer-events-none whitespace-nowrap">
+                来抓我啊！
+            </div>
+        </div>
+
+        <p class="absolute bottom-6 w-full text-center text-gray-400 text-sm pointer-events-none">来自 UTM Mandarin Care Group</p>
+    </div>
+
+    <!-- 阶段二：打开后的贺卡 (代码保持不变) -->
+    <div id="cardStage" class="hidden absolute inset-0 flex items-center justify-center p-4 z-20">
+        <div class="bg-white max-w-lg w-full rounded-3xl shadow-2xl overflow-hidden relative border-t-8 border-red-500 card-pop">
+            <div class="absolute top-0 right-0 opacity-10 pointer-events-none">
+                <svg width="200" height="200" viewBox="0 0 24 24" fill="currentColor" class="text-red-500">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+            </div>
+
+            <div class="p-8 md:p-10 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-6">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 15.546c-.523 0-1.046.151-1.5.454a2.704 2.704 0 01-3 0 2.704 2.704 0 00-3 0 2.704 2.704 0 01-3 0 2.704 2.704 0 00-3 0 2.704 2.704 0 01-3 0 2.701 2.701 0 00-1.5-.454M9 6v2m3-2v2m3-2v2M9 3h.01M12 3h.01M15 3h.01M21 21v-7a2 2 0 00-2-2H5a2 2 0 00-2 2v7h18zm-3-9v-2a2 2 0 00-2-2H8a2 2 0 00-2 2v2h12z" />
+                    </svg>
+                </div>
+                
+                <h1 class="title-font text-4xl md:text-5xl text-red-600 mb-2">生日快乐！</h1>
+                <h2 id="greetingNameBack" class="text-2xl font-bold text-gray-800 mb-6">亲爱的家人</h2>
+                
+                <div class="text-left text-gray-600 leading-relaxed space-y-4 text-sm md:text-base">
+                    <p>哇塞，这都被你抓到了！🎉</p>
+                    <p>感谢天主让你诞生在这个世界上，也感谢祂引领你来到 UTM，来到 MCG 这个大家庭与我们相聚。</p>
+                    <p class="font-bold text-gray-800 bg-red-50 p-3 rounded-lg border-l-4 border-red-400 shadow-sm">
+                        「愿上主祝福你，保护你；愿上主的慈颜光照你，仁慈待你；愿上主转面垂顾你，赐你平安.」<br>
+                        <span class="text-xs text-gray-500 float-right mt-1">—— 户籍纪 6:24-26</span>
+                    </p>
+                    <p id="customMessageArea" class="hidden text-blue-600 font-medium"></p>
+                    <p>愿你在新的一岁里，学业顺利，主恩满溢，平安喜乐常伴你左右！</p>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-gray-100 flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                        <span class="font-bold text-gray-700">UTM MCG</span>
+                    </div>
+                    <span class="text-sm text-gray-400">Mandarin Care Group</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 获取 URL 参数设置文字
+        const urlParams = new URLSearchParams(window.location.search);
+        const memberName = urlParams.get('name') || 'MCG 家人';
+        const customMsg = urlParams.get('msg');
+
+        document.getElementById('greetingNameFront').innerText = memberName;
+        document.getElementById('greetingNameBack').innerText = '亲爱的 ' + memberName;
+        
+        if (customMsg) {
+            const msgArea = document.getElementById('customMessageArea');
+            msgArea.innerText = `💬 专属祝福：${customMsg}`;
+            msgArea.classList.remove('hidden');
+        }
+
+        // 2. 核心游戏逻辑：布朗运动般的自动跑动 + 慢慢变疯狂 (指数加速)
+        let catchCount = 0;
+        const maxCatch = 3;
+        const giftBox = document.getElementById('giftBox');
+        const instruction = document.getElementById('gameInstruction');
+        const badge = document.getElementById('clickBadge');
+        
+        const hitMessages = ["哎哟！被点到了 (1/3)", "好疼！还差一次 (2/3)"];
+        
+        let moveTimeout; // 改用 timeout 方便动态调速
+        let currentSpeed = 1200; // 初始速度：1.2秒跑一次 (刚开始比较慢，让你放松警惕)
+        const minSpeed = 300;    // 最快速度：0.3秒跑一次 (疯狂模式)
+
+        // 随机移动函数
+        function moveRandomly() {
+            const winW = window.innerWidth;
+            const winH = window.innerHeight;
+            const boxW = giftBox.offsetWidth;
+            const boxH = giftBox.offsetHeight;
+
+            // 限制范围，避免跑到屏幕外面，同时避开顶部文字
+            const randomX = Math.max(boxW/2, Math.random() * (winW - boxW));
+            const randomY = Math.max(boxH + 120, Math.random() * (winH - boxH - 50));
+
+            giftBox.style.left = `${randomX}px`;
+            giftBox.style.top = `${randomY}px`;
+            
+            // 动态调整 CSS transition，让滑动速度配合移动频率，不然会看起来卡卡的
+            const transitionTime = currentSpeed * 0.8;
+            giftBox.style.transition = `top ${transitionTime}ms ease-in-out, left ${transitionTime}ms ease-in-out, transform 0.1s`;
+        }
+
+        // 疯狂加速跑路逻辑 (类似物理里的 Exponential Decay)
+        function runCrazy() {
+            moveRandomly();
+            
+            // 每次跑动，时间间隔减少 10% (速度越来越快)
+            currentSpeed = Math.max(minSpeed, currentSpeed * 0.9);
+            
+            moveTimeout = setTimeout(runCrazy, currentSpeed);
+        }
+
+        // 启动自动跑路
+        function startRunning() {
+            runCrazy();
+        }
+
+        // 页面加载完成后，等 1 秒钟就开始跑
+        window.onload = () => {
+            setTimeout(startRunning, 1000);
+        };
+
+        // 处理点击事件
+        function handleGiftClick(event) {
+            if (catchCount < maxCatch) {
+                catchCount++;
+                
+                // 点中时的视觉反馈 (缩小一下)
+                giftBox.classList.add('box-hit');
+                setTimeout(() => giftBox.classList.remove('box-hit'), 150);
+
+                if (catchCount < maxCatch) {
+                    // 还没抓满
+                    instruction.innerText = `🎮 ${hitMessages[catchCount-1]}`;
+                    badge.innerText = "放开我！";
+                    badge.className = "absolute -top-3 -right-3 bg-red-400 text-white text-xs font-bold px-3 py-1 rounded-full pointer-events-none";
+                    
+                    // 被点中后激怒它，速度直接加快很多！(瞬间减少 40% 的 interval)
+                    currentSpeed = currentSpeed * 0.6;
+                    
+                    clearTimeout(moveTimeout); // 重置当前的 timer
+                    runCrazy(); // 立刻跑路
+                } else {
+                    // 抓满 3 次，游戏通关
+                    clearTimeout(moveTimeout); // 停止自动跑路
+                    
+                    // 让盒子回到屏幕中间
+                    giftBox.style.transition = 'all 0.5s ease-out';
+                    giftBox.style.left = '50%';
+                    giftBox.style.top = '50%';
+                    giftBox.style.transform = 'translate(-50%, -50%) scale(1.1)';
+                    
+                    instruction.className = "text-green-600 font-bold bg-green-100 px-4 py-2 rounded-full inline-block mt-2 shadow-sm animate-bounce border border-green-200";
+                    instruction.innerText = "🎉 终于抓到了！点击拆开吧！";
+                    badge.innerText = "点击拆开";
+                    badge.className = "absolute -top-3 -right-3 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full animate-pulse pointer-events-none";
+                }
+            } else {
+                // 通关后再次点击，就是真正打开礼物
+                openGift();
+            }
+        }
+
+        // 3. 打开礼物动画
+        function openGift() {
+            document.getElementById('gameStage').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('gameStage').classList.add('hidden');
+                document.getElementById('cardStage').classList.remove('hidden');
+                startConfetti();
+            }, 500);
+        }
+
+        // 4. 礼花特效 (Canvas)
+        function startConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const pieces = [];
+            const colors = ['#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#03a9f4', '#00bcd4', '#009688', '#4CAF50', '#8BC34A', '#FFEB3B', '#FFC107', '#FF9800', '#FF5722'];
+
+            for (let i = 0; i < 150; i++) {
+                pieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    size: (Math.random() * 0.5 + 0.75) * 10,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    velocity: { x: (Math.random() - 0.5) * 3, y: Math.random() * 3 + 2 },
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 10
+                });
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                pieces.forEach(p => {
+                    p.y += p.velocity.y;
+                    p.x += p.velocity.x;
+                    p.rotation += p.rotationSpeed;
+
+                    if (p.y > canvas.height) {
+                        p.y = -10;
+                        p.x = Math.random() * canvas.width;
+                    }
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                    ctx.restore();
+                });
+            }
+            animate();
+            
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        }
+    </script>
+</body>
+</html>
